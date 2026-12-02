@@ -65,7 +65,8 @@ with tab_player:
     c2.metric("Predicted value", f"€{row['predicted_value_m']:.1f}M",
               f"{row['difference_m']:+.1f}M vs real")
     c3.metric("Verdict", row["valuation"].capitalize())
-    c4.metric("Club / league", f"{row['club_name']}", row["league"], delta_color="off")
+    c4.metric("Club", f"{row['club_name']}")
+    c4.caption(f"{row['league']} · {row['position']} · {row['age']:.0f} years")
 
     st.subheader("Why does the model predict this value?")
     st.write("Each bar is what one feature adds to or takes from the prediction. Because the model works "
@@ -83,11 +84,11 @@ with tab_player:
     contrib = contrib.reindex(contrib["shap"].abs().sort_values(ascending=False).index)
     chart = alt.Chart(contrib).mark_bar().encode(
         x=alt.X("shap:Q", title="Contribution (log scale)"),
-        y=alt.Y("feature:N", sort=None, title=None),
+        y=alt.Y("feature:N", sort=None, title=None, axis=alt.Axis(labelOverlap=False, labelLimit=220)),
         color=alt.Color("direction:N", scale=alt.Scale(domain=["raises value", "lowers value"],
                                                        range=["#2a9d8f", "#e76f51"]), title=None),
         tooltip=["feature", "player value", "effect"],
-    ).properties(height=380)
+    ).properties(height=26 * len(contrib))
     st.altair_chart(chart, width="stretch")
     st.caption(f"Starting point (average player): €{np.expm1(srow['shap_base_value']):.1f}M")
 

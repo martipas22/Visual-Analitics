@@ -1,6 +1,7 @@
 # What makes a footballer worth €100M?
 
 Visual Analytics final project (UPF, 2026-27), by Pau Martínez Carrión and Martí Pascual Barluenga.
+The full report is in `reports/report.pdf`.
 
 We predict a player's market value, as published by Transfermarkt, from his age, position,
 league, club and match stats. Then we explain each prediction with SHAP, so you can see what
@@ -15,79 +16,112 @@ model, explainability (XAI), a Streamlit app and a Tableau story.
 
 ## How to run it (step by step)
 
-The commands are for Windows. On macOS or Linux, the only change is in step 3.
+The commands are for Windows PowerShell (or the terminal inside VS Code). Run them one at a
+time from the project folder. On macOS or Linux, only step 3 changes.
 
-### 1. Install Python
+### 1. Check your Python
 
-You need Python 3.10 or newer. Check it with `python --version`. If you
-don't have it, get it from https://www.python.org/downloads/ and tick "Add Python to PATH" in
-the installer.
+You need Python 3.10 to 3.13, **64-bit**. List the versions installed on your computer:
+
+```powershell
+py -0p
+```
+
+Pick a line that says 3.10, 3.11, 3.12 or 3.13 and does not end in `-32`. If there is none,
+install Python 3.13 from https://www.python.org/downloads/ ("Windows installer (64-bit)") and
+tick "Add python.exe to PATH". A 32-bit Python will not work: it cannot install the packages
+and runs out of memory with the data.
 
 ### 2. Open a terminal in the project folder
 
-In VS Code: File > Open Folder, pick this folder,
-then Terminal > New Terminal. Every command below runs from there.
+In VS Code: File > Open Folder, choose `Visual-Analitics`, then Terminal > New Terminal.
+Or in PowerShell:
 
-### 3. Create and activate a virtual environment
+```powershell
+cd C:\path\to\Visual-Analitics
+```
 
-This keeps the project's packages apart from
-the rest of your computer.
+### 3. Create and activate the virtual environment (first time only)
 
-```bash
-python -m venv .venv
+```powershell
+py -3.13 -m venv .venv
 .venv\Scripts\activate
 ```
 
-On macOS/Linux the second line is `source .venv/bin/activate`. You know it worked when the
-terminal line starts with `(.venv)`. If PowerShell says running scripts is disabled, run
-`Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once and try again.
+Change `3.13` for the version you chose in step 1. It worked if the line now starts with
+`(.venv)`. On macOS/Linux use `python3 -m venv .venv` and `source .venv/bin/activate`.
 
-### 4. Install the packages
+If PowerShell says that running scripts is disabled, run this once, answer `S` (or `Y`) and
+activate again:
 
-```bash
+```powershell
+Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
+```
+
+### 4. Install the packages (first time only)
+
+```powershell
 pip install -r requirements.txt
 ```
 
-### 5. Download the data
+It takes 5 to 10 minutes on Windows and can look stuck on "Installing collected packages".
+Wait until you see `Successfully installed ...`.
 
-Go to https://www.kaggle.com/datasets/davidcariboo/player-scores,
-click Download (you need a free Kaggle account) and unzip the CSV files into `data/raw`. You
-should end up with `data/raw/players.csv`, `data/raw/appearances.csv` and so on. Skip this step
-if you got the project as a .zip that already has `data/processed` and `models` inside.
+### 5. Download the data (first time only)
+
+Go to https://www.kaggle.com/datasets/davidcariboo/player-scores, sign in (a free account is
+enough), click Download and unzip the CSV files straight into `data\raw`. Check it:
+
+```powershell
+dir data\raw
+```
+
+You should see `players.csv`, `appearances.csv`, `player_valuations.csv`, `games.csv` and
+`clubs.csv`. If you got the project as a .zip that already includes `data\processed` and
+`models`, skip this step and step 6.
 
 ### 6. Run the pipeline
 
-It builds the dataset, trains the models and computes the SHAP values.
-It takes a few minutes.
-
-```bash
+```powershell
 python run_all.py
 ```
 
-At the end it prints the error of each model and saves everything in `data/processed`,
-`models` and `reports/figures`.
+It builds the dataset, trains the models and computes the SHAP values in a few minutes. At
+the end it prints the error of each model and the line `Done.`
 
 ### 7. Open the app
 
-```bash
+```powershell
 python -m streamlit run app/app.py
 ```
 
-The browser opens at http://localhost:8501. To stop it, press Ctrl+C in the terminal.
+The app opens in the browser at http://localhost:8501. If it asks for an email the first
+time, press Enter to skip it. To stop the app, press Ctrl+C in the terminal.
 
-### 8. Optional: the notebooks
+### Next time
 
-Open `notebooks/01_eda.ipynb` and `notebooks/02_model_xai.ipynb`
-in VS Code (choose the `.venv` kernel) or run `jupyter notebook notebooks`.
+You only need to open the terminal in the project folder and run:
 
-Next time you only need to activate the environment (step 3) and run step 7.
+```powershell
+.venv\Scripts\activate
+python -m streamlit run app/app.py
+```
+
+### Notebooks (optional)
+
+Open `notebooks/01_eda.ipynb` and `notebooks/02_model_xai.ipynb` in VS Code and choose the
+`.venv` kernel, or run `python -m jupyter notebook notebooks`.
 
 ### If something fails
 
-- `Missing data/raw/players.csv`: the CSVs are not in `data/raw` (step 5).
-- `'streamlit' is not recognized` or `No module named ...`: the environment is not active
-  (step 3) or the packages are not installed (step 4).
-- The app says "Run the pipeline first": run step 6.
+| Message | What to do |
+|---|---|
+| `No se puede cargar el archivo ... Activate.ps1` / running scripts is disabled | Run the `Set-ExecutionPolicy` line from step 3 |
+| `No module named 'numpy'` (or any other package) | The environment is not active or step 4 did not finish. Activate it and run step 4 again |
+| `Python38-32` or another `-32` path in an error | You are on a 32-bit Python. Delete the `.venv` folder and redo step 3 with a 64-bit version |
+| `'streamlit' is not recognized` | Use `python -m streamlit run app/app.py` |
+| `Missing data/raw/players.csv` | The CSVs are not in `data\raw` (step 5) |
+| The app says "Run the pipeline first" | Run step 6 |
 
 ## Project structure
 
@@ -100,7 +134,7 @@ src/explain.py           SHAP values and figures for the test season
 run_all.py               runs the three scripts above in order
 notebooks/               EDA and model/XAI walkthrough, used for the report
 tableau/                 Tableau workbook and how to build the story
-reports/                 report outline, final PDF and figures
+reports/                 report.pdf (final report), outline and figures
 docs/PLAN.md             work plan and task split (in Spanish)
 ```
 
@@ -142,3 +176,6 @@ the contribution of every feature.
 Football Data from Transfermarkt, published by dcaribou on Kaggle
 (https://www.kaggle.com/datasets/davidcariboo/player-scores) and GitHub
 (https://github.com/dcaribou/transfermarkt-datasets).
+
+The dataset stopped updating in July 2026: the last market values are from 12 June 2026 and
+the 2026/27 season is not included. That is why 2025/26 is the test season.
