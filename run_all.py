@@ -10,4 +10,4 @@ extra = ["--with-prev-value"] if "--with-prev-value" in sys.argv else []
 for step in (["src/build_dataset.py"], ["src/train.py", *extra], ["src/explain.py"]):
     print(f"\n=== python {' '.join(step)} ===")
     subprocess.run([sys.executable, *step], check=True)
-print("\nDone. Start the app with:  streamlit run app/app.py")
+print("\nDone. Start the app with:  python -m streamlit run app/app.py")

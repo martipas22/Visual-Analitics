@@ -70,7 +70,7 @@ At the end it prints the error of each model and saves everything in `data/proce
 ### 7. Open the app
 
 ```bash
-streamlit run app/app.py
+python -m streamlit run app/app.py
 ```
 
 The browser opens at http://localhost:8501. To stop it, press Ctrl+C in the terminal.

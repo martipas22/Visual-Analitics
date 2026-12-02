@@ -22,7 +22,7 @@ presentación.
    anterior, y decidir qué versión va a la app. Si sobra tiempo, ajustar un poco el XGBoost.
 4. Revisar los gráficos SHAP y elegir dos o tres jugadores conocidos para la presentación, al
    menos uno infravalorado y uno sobrevalorado.
-5. Probar la app (`streamlit run app/app.py`) y retocar textos, filtros y colores.
+5. Probar la app (`python -m streamlit run app/app.py`) y retocar textos, filtros y colores.
 6. Hacer la story de Tableau con `data/processed/predictions.csv` (guía en `tableau/README.md`)
    y guardarla como `tableau/story.twbx`.
 7. Escribir el informe, probar el .zip en un entorno limpio y ensayar la presentación.

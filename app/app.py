@@ -1,7 +1,7 @@
 """Streamlit app: What makes a footballer worth €100M?
 
 Run from the project root:
-    streamlit run app/app.py
+    python -m streamlit run app/app.py
 """
 import json
 import sys
