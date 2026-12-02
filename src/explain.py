@@ -1,14 +1,11 @@
-"""Explain the trained model with SHAP (SHapley Additive exPlanations).
+"""SHAP values and figures for the test season.
 
-For every player of the test season, SHAP splits the prediction (in log scale) into
-"average prediction + contribution of each feature". One-hot columns are added back
-together so each original feature (e.g. league) gets a single contribution.
+SHAP splits each prediction (log scale) into the average prediction plus one
+contribution per feature. One-hot columns are summed back, so "league" gets a single
+contribution instead of five.
 
-Outputs
-- data/processed/shap_values.csv : one row per test-season player, one column per feature
-- reports/figures/*.png           : global importance, beeswarm, age dependence, waterfalls
+Writes data/processed/shap_values.csv and the PNGs in reports/figures.
 
-Usage:
     python src/explain.py
 """
 import sys
@@ -28,13 +25,13 @@ import config as C  # noqa: E402
 
 
 def grouped_shap(bundle, X):
-    """SHAP values per original feature (one-hot columns summed back together)."""
+    """SHAP values per original feature."""
     pipe = bundle["pipeline"]
     prep, model = pipe.named_steps["prep"], pipe.named_steps["model"]
     Xt = pd.DataFrame(prep.transform(X), columns=prep.get_feature_names_out(), index=X.index)
-    if hasattr(model, "coef_"):           # linear model (only if Ridge won)
+    if hasattr(model, "coef_"):   # only if Ridge won
         explainer = shap.LinearExplainer(model, Xt.to_numpy())
-    else:                                 # Random Forest / XGBoost / boosting
+    else:
         explainer = shap.TreeExplainer(model)
     values = np.asarray(explainer.shap_values(Xt.to_numpy()))
     base = float(np.ravel(explainer.expected_value)[0])
@@ -62,7 +59,7 @@ def main():
 
     C.FIGURES_DIR.mkdir(parents=True, exist_ok=True)
     display = test[features].copy()
-    for c in bundle["categorical"]:          # beeswarm needs numbers to colour the dots
+    for c in bundle["categorical"]:   # beeswarm needs numbers to colour the dots
         display[c] = display[c].astype("category").cat.codes
     expl = shap.Explanation(values=shap_df.to_numpy(), base_values=np.full(len(test), base),
                             data=display.to_numpy(), feature_names=features)
@@ -81,7 +78,7 @@ def main():
     plt.title("How age pushes market value up or down")
     plt.savefig(C.FIGURES_DIR / "shap_dependence_age.png", dpi=150, bbox_inches="tight"); plt.close()
 
-    # Waterfalls for the most undervalued and most overvalued players with a relevant value
+    # Waterfalls only for players worth 5 M€ or more, cheaper ones are noise
     relevant = test[test[C.TARGET] >= 5]
     if len(relevant):
         for label, idx in [("undervalued", relevant["difference_m"].idxmax()),

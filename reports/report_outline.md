@@ -1,10 +1,10 @@
 # Report outline (3 pages, PDF)
 
-Write the final version in `reports/report.pdf`. Keep figures small; three pages go fast.
+Write the final version in `reports/report.pdf`. Keep the figures small, three pages fill up quickly.
 
 ## 1. Problem statement (about 1/4 page)
-Clubs pay huge fees and Transfermarkt values are the public reference, but nobody explains why
-a player is worth what he is worth. We want a model that predicts the value from public data and
+Transfermarkt values are the public reference for what a player costs, but the site does not
+say why a player is worth what he is worth. We want a model that predicts the value from public data and
 says which factors drive it, so a scout or a fan can find players priced below what their
 numbers suggest.
 

@@ -1,7 +1,7 @@
-"""Run the whole pipeline: build dataset -> train -> explain.
+"""Build the dataset, train the models and compute SHAP in one go.
 
-    python run_all.py                    # model without last season's value
-    python run_all.py --with-prev-value  # model that also uses it
+    python run_all.py
+    python run_all.py --with-prev-value
 """
 import subprocess
 import sys

@@ -1,18 +1,15 @@
-"""Train and compare models that predict a player's market value.
+"""Train and compare the models, keep the best one.
 
-Validation scheme
-- Test set = the most recent season in the data (a real "predict the future" check).
-- Train set = every earlier season.
-- Out-of-sample predictions for the train seasons come from GroupKFold grouped by
-  player, so a player is never predicted by a model that saw him. These predictions are
-  what we use to call a player over- or undervalued.
+The last season is the test set and earlier seasons are the train set. For the train
+seasons we also get out-of-fold predictions with GroupKFold by player, so nobody is
+predicted by a model that saw him. Those are the predictions we use to say whether a
+player is over- or undervalued.
 
-The model learns log(1 + value) because values are very skewed; metrics are reported in
-millions of euros after undoing the log.
+Models learn log(1 + value) because values are very skewed. Metrics are in millions of
+euros, after undoing the log.
 
-Usage:
-    python src/train.py                    # without the previous market value
-    python src/train.py --with-prev-value  # adds last season's value as a feature
+    python src/train.py
+    python src/train.py --with-prev-value
 """
 import argparse
 import json
@@ -36,7 +33,7 @@ import config as C  # noqa: E402
 
 try:
     from xgboost import XGBRegressor
-except ImportError:  # the project still runs without xgboost, using sklearn's boosting
+except ImportError:  # fall back to sklearn's boosting
     XGBRegressor = None
     from sklearn.ensemble import HistGradientBoostingRegressor
 
@@ -79,7 +76,7 @@ def metrics(y_true_m, y_pred_m):
 
 
 def baseline_predict(train, test):
-    """Median value by position and age group: what a simple rule of thumb would say."""
+    """Median value for the player's position and age group."""
     bins = [0, 21, 24, 27, 30, 33, 50]
     key = lambda d: d["position"].astype(str) + "_" + pd.cut(d["age"], bins).astype(str)
     med = train.groupby(key(train))[C.TARGET].median()
@@ -109,7 +106,6 @@ def main(with_prev):
     best = min(fitted, key=lambda n: results[n]["MAE_million_eur"])
     print(f"Best model: {best}")
 
-    # Out-of-sample predictions for the train seasons (GroupKFold by player)
     oof = np.zeros(len(train))
     for tr_idx, va_idx in GroupKFold(n_splits=5).split(train, groups=train["player_id"]):
         pipe = candidate_models(num, cat)[best]
@@ -118,13 +114,12 @@ def main(with_prev):
     train["predicted_value_m"] = oof
     train["split"] = "train (out-of-fold)"
 
-    # Final model: trained on all train seasons, used for the test season and the app
     final = fitted[best]
     test["predicted_value_m"] = np.expm1(final.predict(test[X_cols])).clip(min=0)
     test["split"] = "test"
 
     out = pd.concat([train, test], ignore_index=True)
-    out["difference_m"] = out["predicted_value_m"] - out[C.TARGET]       # > 0: model thinks he is worth more
+    out["difference_m"] = out["predicted_value_m"] - out[C.TARGET]   # > 0 means undervalued
     out["difference_pct"] = out["difference_m"] / out[C.TARGET].replace(0, np.nan) * 100
     out["valuation"] = np.select([out["difference_pct"] > 30, out["difference_pct"] < -30],
                                  ["undervalued", "overvalued"], "fair")

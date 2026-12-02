@@ -1,18 +1,17 @@
-"""Build the player-season dataset from the raw Transfermarkt CSV files.
+"""Raw Transfermarkt CSVs -> one row per player and season (top 5 leagues).
 
-One row = one player in one season of the top 5 leagues.
-Target = the player's last market value published in the second half of that season
-(January to June), so the stats of the season are already known when the value is set.
+The target is the last value published between January and June, when the season's
+stats are already known.
 
-Usage:
     python src/build_dataset.py
 """
 import sys
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
-sys.path.append(str(__import__("pathlib").Path(__file__).resolve().parent))
+sys.path.append(str(Path(__file__).resolve().parent))
 import config as C  # noqa: E402
 
 
@@ -37,11 +36,11 @@ def load_raw():
 
 
 def season_stats(appearances, games, clubs):
-    """Aggregate match stats per player and season (all competitions)."""
+    """Match stats per player and season, all competitions included."""
     app = appearances.merge(games, on="game_id", how="left")
     app = app[app["season"] >= C.FIRST_SEASON]
 
-    # Club where the player played most minutes that season -> his league
+    # The club where he played most minutes decides his league
     club_minutes = (app.groupby(["player_id", "season", "player_club_id"])["minutes_played"]
                     .sum().reset_index()
                     .sort_values("minutes_played", ascending=False)
@@ -58,7 +57,7 @@ def season_stats(appearances, games, clubs):
              .reset_index())
     stats = stats.merge(club_minutes, on=["player_id", "season"], how="left")
 
-    # Share of the club's available minutes that the player actually played
+    # 1.0 = he played every minute of every club game
     club_games = app.groupby(["player_club_id", "season"])["game_id"].nunique().rename("club_games").reset_index()
     club_games = club_games.rename(columns={"player_club_id": "club_id"})
     stats = stats.merge(club_games, on=["club_id", "season"], how="left")
@@ -74,15 +73,15 @@ def season_stats(appearances, games, clubs):
 
 
 def season_values(valuations):
-    """Target value (end of season) and previous value (start of season) per player-season."""
+    """Value at the end of each season (target) and at its start (previous value)."""
     v = valuations[["player_id", "date", "market_value_in_eur"]].dropna().sort_values("date")
-    # A date in Jan-Jun belongs to the season that started the previous summer
+    # Jan-Jun belongs to the season that started the previous summer
     v["season"] = np.where(v["date"].dt.month >= 7, v["date"].dt.year, v["date"].dt.year - 1)
     second_half = v[v["date"].dt.month <= 6]
     target = (second_half.groupby(["player_id", "season"])["market_value_in_eur"].last()
               .rename("market_value_eur").reset_index())
 
-    # Last value known before the season started (1 July): only past information
+    # Last value before 1 July, so it only uses past information
     v["season_next"] = np.where(v["date"].dt.month >= 7, v["date"].dt.year + 1, v["date"].dt.year)
     prev = (v.groupby(["player_id", "season_next"])["market_value_in_eur"].last()
             .rename("prev_value_eur").reset_index().rename(columns={"season_next": "season"}))
@@ -109,7 +108,7 @@ def build():
     df["market_value_m"] = df["market_value_eur"] / 1e6
     df["prev_value_m"] = df["prev_value_eur"] / 1e6
 
-    # Club strength = average value of the squad before the season started (past info only)
+    # Club strength: average squad value before the season, again only past information
     club_prev = df.groupby(["club_id", "season"])["prev_value_m"].mean().rename("club_prev_mean_value_m")
     df = df.merge(club_prev.reset_index(), on=["club_id", "season"], how="left")
 

@@ -54,7 +54,7 @@ st.caption(f"Market values from Transfermarkt, top 5 European leagues. The model
 tab_player, tab_bargains, tab_model, tab_market = st.tabs(
     ["Player lookup", "Bargain finder", "How the model works", "Market overview"])
 
-# ---------------------------------------------------------------- Player lookup
+# Player lookup
 with tab_player:
     names = latest.sort_values("market_value_m", ascending=False)["name"].dropna().unique()
     name = st.selectbox("Search a player", names)
@@ -101,7 +101,7 @@ with tab_player:
             x=alt.X("season_label:N", title="Season"), y=alt.Y("value:Q", title="M€"),
             color=alt.Color("series:N", title=None)), width="stretch")
 
-# ---------------------------------------------------------------- Bargain finder
+# Bargain finder
 with tab_bargains:
     st.write("Players whose stats suggest a higher value than the one Transfermarkt gives them.")
     f1, f2, f3, f4 = st.columns(4)
@@ -123,7 +123,7 @@ with tab_bargains:
                          "difference_m": "difference (M€)", "club_name": "club"}),
         width="stretch", hide_index=True)
 
-# ---------------------------------------------------------------- Model
+# Model
 with tab_model:
     st.subheader("How good is the model?")
     st.write(f"Trained on earlier seasons and tested on {season_label}. MAE is the average error in "
@@ -149,7 +149,7 @@ with tab_model:
         for i, fig in enumerate(figs):
             cols[i % 2].image(str(fig), caption=fig.stem.replace("_", " "))
 
-# ---------------------------------------------------------------- Market
+# Market
 with tab_market:
     st.subheader("Average value by age and position")
     curve = (preds.assign(age_int=preds["age"].round())
