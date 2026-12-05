@@ -1,12 +1,12 @@
 # What makes a footballer worth €100M?
 
 Visual Analytics final project (UPF, 2026-27), by Pau Martínez Carrión and Martí Pascual Barluenga.
-The full report is in `reports/report.pdf`.
+The 3-page report is `reports/report.pdf` and the slides are `presentation/presentation.pptx`.
 
 We predict a player's market value, as published by Transfermarkt, from his age, position,
-league, club and match stats. Then we explain each prediction with SHAP, so you can see what
-pushes a player's value up or down. The project has the four parts the course asks for: an ML
-model, explainability (XAI), a Streamlit app and a Tableau story.
+league, club and league stats, and explain each prediction with SHAP. The project combines
+three course components: a **trained ML model** (XGBoost), **explainability (XAI)** with SHAP
+and a **Streamlit web app**.
 
 ## Questions
 
@@ -14,168 +14,95 @@ model, explainability (XAI), a Streamlit app and a Tableau story.
 2. Which players are worth more or less than their stats suggest?
 3. How does value change with age, and how does it differ between leagues and positions?
 
-## How to run it (step by step)
+## Quick start
 
-The commands are for Windows PowerShell (or the terminal inside VS Code). Run them one at a
-time from the project folder. On macOS or Linux, only step 3 changes.
-
-### 1. Check your Python
-
-You need Python 3.10 to 3.13, **64-bit**. List the versions installed on your computer:
+The zip already contains the processed data and the trained model, so the app runs right away:
 
 ```powershell
-py -0p
-```
-
-Pick a line that says 3.10, 3.11, 3.12 or 3.13 and does not end in `-32`. If there is none,
-install Python 3.13 from https://www.python.org/downloads/ ("Windows installer (64-bit)") and
-tick "Add python.exe to PATH". A 32-bit Python will not work: it cannot install the packages
-and runs out of memory with the data.
-
-### 2. Open a terminal in the project folder
-
-In VS Code: File > Open Folder, choose `Visual-Analitics`, then Terminal > New Terminal.
-Or in PowerShell:
-
-```powershell
-cd C:\path\to\Visual-Analitics
-```
-
-### 3. Create and activate the virtual environment (first time only)
-
-```powershell
-py -3.13 -m venv .venv
+py -3.12 -m venv .venv
 .venv\Scripts\activate
-```
-
-Change `3.13` for the version you chose in step 1. It worked if the line now starts with
-`(.venv)`. On macOS/Linux use `python3 -m venv .venv` and `source .venv/bin/activate`.
-
-If PowerShell says that running scripts is disabled, run this once, answer `S` (or `Y`) and
-activate again:
-
-```powershell
-Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
-```
-
-### 4. Install the packages (first time only)
-
-```powershell
 pip install -r requirements.txt
+python -m streamlit run app/app.py
 ```
 
-It takes 5 to 10 minutes on Windows and can look stuck on "Installing collected packages".
-Wait until you see `Successfully installed ...`.
-
-### 5. Download the data (first time only)
-
-Go to https://www.kaggle.com/datasets/davidcariboo/player-scores, sign in (a free account is
-enough), click Download and unzip the CSV files straight into `data\raw`. Check it:
-
-```powershell
-dir data\raw
-```
-
-You should see `players.csv`, `appearances.csv`, `player_valuations.csv`, `games.csv` and
-`clubs.csv`. If you got the project as a .zip that already includes `data\processed` and
-`models`, skip this step and step 6.
-
-### 6. Run the pipeline
+The app opens at http://localhost:8501. To rebuild everything from the raw data:
 
 ```powershell
 python run_all.py
 ```
 
-It builds the dataset, trains the models and computes the SHAP values in a few minutes. At
-the end it prints the error of each model and the line `Done.`
+It downloads the five raw CSVs (about 60 MB, see "Data source"), builds the dataset, trains
+and compares the models and computes SHAP, in about two minutes.
 
-### 7. Open the app
+## How to run it (step by step)
 
-```powershell
-python -m streamlit run app/app.py
-```
+The commands are for Windows PowerShell (or the terminal inside VS Code), run from the project
+folder. On macOS or Linux only step 2 changes.
 
-The app opens in the browser at http://localhost:8501. If it asks for an email the first
-time, press Enter to skip it. To stop the app, press Ctrl+C in the terminal.
-
-### Next time
-
-You only need to open the terminal in the project folder and run:
-
-```powershell
-.venv\Scripts\activate
-python -m streamlit run app/app.py
-```
-
-### Notebooks (optional)
-
-Open `notebooks/01_eda.ipynb` and `notebooks/02_model_xai.ipynb` in VS Code and choose the
-`.venv` kernel, or run `python -m jupyter notebook notebooks`.
-
-### If something fails
+1. **Python.** You need Python 3.12 or 3.13, 64-bit. `py -0p` lists the versions installed. If
+   there is none, install Python 3.12 from https://www.python.org/downloads/ and tick
+   "Add python.exe to PATH".
+2. **Virtual environment** (first time only): `py -3.12 -m venv .venv`, then `.venv\Scripts\activate`.
+   The prompt now starts with `(.venv)`. On macOS/Linux: `python3 -m venv .venv` and
+   `source .venv/bin/activate`. If PowerShell says that running scripts is disabled, run
+   `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once and activate again.
+3. **Packages** (first time only): `pip install -r requirements.txt`. It takes a few minutes.
+   The versions are pinned because the saved model needs the same scikit-learn and xgboost.
+4. **Pipeline** (optional, the results are already included): `python run_all.py`.
+5. **App:** `python -m streamlit run app/app.py`. Stop it with Ctrl+C.
+6. **Notebooks** (optional): open `notebooks/01_eda.ipynb` and `notebooks/02_model_xai.ipynb`
+   in VS Code with the `.venv` kernel, or run `python -m jupyter notebook notebooks`. They are
+   saved with their outputs, so they can also be read without running them.
 
 | Message | What to do |
 |---|---|
-| `No se puede cargar el archivo ... Activate.ps1` / running scripts is disabled | Run the `Set-ExecutionPolicy` line from step 3 |
-| `No module named 'numpy'` (or any other package) | The environment is not active or step 4 did not finish. Activate it and run step 4 again |
-| `Python38-32` or another `-32` path in an error | You are on a 32-bit Python. Delete the `.venv` folder and redo step 3 with a 64-bit version |
+| Running scripts is disabled / `Activate.ps1` cannot be loaded | Run the `Set-ExecutionPolicy` line from step 2 |
+| `No module named ...` | The environment is not active or step 3 did not finish |
 | `'streamlit' is not recognized` | Use `python -m streamlit run app/app.py` |
-| `Missing data/raw/players.csv` | The CSVs are not in `data\raw` (step 5) |
-| The app says "Run the pipeline first" | Run step 6 |
+| `Missing data/raw/...` | Run `python src/download_data.py` (needs internet) |
+| The app says "Run the pipeline first" | Run `python run_all.py` |
 
 ## Project structure
 
 ```
 app/app.py               Streamlit app: player lookup, bargain finder, model, market overview
-src/config.py            paths, leagues in scope, feature lists
+src/config.py            paths, leagues, features and labels shared by all scripts
+src/download_data.py     downloads the five raw CSVs into data/raw
 src/build_dataset.py     raw CSVs -> one row per player and season
-src/train.py             baseline, Ridge, Random Forest and XGBoost; keeps the one with lowest MAE
+src/train.py             baseline, Ridge, Random Forest and XGBoost; picks the best by cross-validation
 src/explain.py           SHAP values and figures for the test season
-run_all.py               runs the three scripts above in order
-notebooks/               EDA and model/XAI walkthrough, used for the report
-tableau/                 Tableau workbook and how to build the story
-reports/                 report.pdf (final report), outline and figures
+run_all.py               runs the four scripts above in order
+notebooks/01_eda.ipynb   exploratory analysis and Figure 1 of the report
+notebooks/02_model_xai.ipynb  model results, SHAP and Figure 2 of the report
+data/processed/          dataset, predictions and SHAP values (read by the app)
+models/                  trained model and metrics
+reports/report.pdf       final report (LaTeX source in reports/latex, figures in reports/figures)
+presentation/            slides for the 10-minute presentation
 docs/PLAN.md             work plan and task split (in Spanish)
 ```
 
 ## Method
 
-We keep the Premier League, LaLiga, Serie A, Bundesliga and Ligue 1 from 2015/16 on, and only
-players with at least 90 minutes in the season.
-
-The target is the last market value published between January and June of each season, in
-millions of euros. Values are very skewed (a few players above 100 M€, most below 5 M€), so the
-models learn `log(1 + value)`.
-
-Features: age, height, foot, position, league, games, minutes, share of the club's minutes,
-goals, assists, goals and assists per 90 minutes, cards, and the average value of the club's
-squad before the season.
-
-The last season is the test set and the model never sees it while training. For the earlier
-seasons we use 5-fold GroupKFold grouped by player, so no player is predicted by a model that
-saw him. We call a player undervalued or overvalued when his real value is more than 30% away
-from these out-of-sample predictions.
-
-We report MAE (average error in millions of euros) and R² (how much of the variation between
-players the model explains, where 1 is perfect). A baseline that predicts the median value for
-the player's position and age group gives the reference to beat.
-
-For explainability we use SHAP (SHapley Additive exPlanations). It splits each prediction into
-the contribution of every feature.
-
-## Design decisions
-
-- `highest_market_value_in_eur` from `players.csv` is left out because it contains the answer.
-- Last season's value (`--with-prev-value`) makes the model much more accurate, but then it
-  mostly says "you are worth what you were worth last year". We compare both versions.
-- The club strength feature uses values from before the season, so nothing from the future
-  leaks into the prediction.
+- **Scope.** Premier League, LaLiga, Serie A, Bundesliga and Ligue 1, 2015/16 to 2025/26, players
+  with at least 90 league minutes: 25,577 player-seasons from 7,369 players. Stats are summed
+  over each player's league games, and his league comes from those games (not from the club's
+  current league, which would count relegated clubs as top-5 clubs).
+- **Target.** The last market value published between January and June of each season, in
+  millions of euros. Values are very skewed, so the models learn `log(1 + value)`.
+- **Features.** Age, height, foot, position, detailed position, league, games, minutes, share of
+  the club's minutes, goals, assists, goals and assists per 90, cards, and club strength (average
+  value of the player's teammates before the season, the player himself left out).
+- **Validation.** 2025/26 is the test set. The model is chosen by 5-fold GroupKFold
+  cross-validation on the earlier seasons, grouped by player; the test season is used once.
+  A player is undervalued or overvalued when the prediction is more than 30% away from his value.
+- **Results.** XGBoost: MAE 4.5 M€ and R² 0.78 on the test season, against 10.8 M€ for a
+  baseline that predicts the median of the player's position and age group.
+- **XAI.** SHAP (TreeExplainer) splits each prediction into one contribution per feature.
 
 ## Data source
 
 Football Data from Transfermarkt, published by dcaribou on Kaggle
 (https://www.kaggle.com/datasets/davidcariboo/player-scores) and GitHub
-(https://github.com/dcaribou/transfermarkt-datasets).
-
-The dataset stopped updating in July 2026: the last market values are from 12 June 2026 and
-the 2026/27 season is not included. That is why 2025/26 is the test season.
+(https://github.com/dcaribou/transfermarkt-datasets). `src/download_data.py` fetches the same
+files from the dataset's public copy, so no Kaggle account is needed. The dataset stopped
+updating in July 2026 (last valuation 12 June 2026), so 2025/26 is the last complete season.

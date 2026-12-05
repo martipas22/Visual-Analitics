@@ -15,3 +15,14 @@ env/
 Thumbs.db
 .vscode/
 .idea/
+
+# LaTeX build files
+reports/latex/*.aux
+reports/latex/*.log
+reports/latex/*.out
+reports/latex/*.fls
+reports/latex/*.fdb_latexmk
+reports/latex/*.synctex.gz
+
+# Submission zip
+dist/

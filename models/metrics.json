@@ -1,27 +1,45 @@
 {
   "test_season": 2025,
-  "with_prev_value": false,
   "best_model": "xgboost",
-  "results": {
-    "baseline_median_position_age": {
-      "MAE_million_eur": 10.518,
-      "R2": -0.155,
-      "R2_log": 0.059
-    },
+  "n_train": 23270,
+  "n_test": 2307,
+  "cv_train": {
     "ridge": {
-      "MAE_million_eur": 8.02,
-      "R2": -0.519,
-      "R2_log": 0.727
+      "MAE_million_eur": 5.074,
+      "R2": 0.382,
+      "R2_log": 0.714
     },
     "random_forest": {
-      "MAE_million_eur": 4.408,
-      "R2": 0.811,
-      "R2_log": 0.839
+      "MAE_million_eur": 3.793,
+      "R2": 0.755,
+      "R2_log": 0.821
     },
     "xgboost": {
-      "MAE_million_eur": 4.233,
-      "R2": 0.83,
-      "R2_log": 0.851
+      "MAE_million_eur": 3.642,
+      "R2": 0.78,
+      "R2_log": 0.832
+    }
+  },
+  "test": {
+    "baseline_median_position_age": {
+      "MAE_million_eur": 10.771,
+      "R2": -0.157,
+      "R2_log": 0.071
+    },
+    "ridge": {
+      "MAE_million_eur": 7.175,
+      "R2": 0.436,
+      "R2_log": 0.713
+    },
+    "random_forest": {
+      "MAE_million_eur": 4.965,
+      "R2": 0.74,
+      "R2_log": 0.82
+    },
+    "xgboost": {
+      "MAE_million_eur": 4.547,
+      "R2": 0.778,
+      "R2_log": 0.835
     }
   }
 }

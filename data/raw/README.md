@@ -1,19 +1,13 @@
 # Raw data
 
-Download the dataset **Football Data from Transfermarkt** and unzip the CSV files in this folder.
+The five CSVs of **Football Data from Transfermarkt** go here: `players.csv`,
+`player_valuations.csv`, `appearances.csv`, `games.csv` and `clubs.csv`.
 
-- Kaggle: https://www.kaggle.com/datasets/davidcariboo/player-scores
-- Source code and table documentation: https://github.com/dcaribou/transfermarkt-datasets
+Easiest: `python src/download_data.py` (or `python run_all.py`) downloads them from the
+dataset's public copy, about 60 MB compressed.
 
-Option A, from the browser: click "Download" on the Kaggle page and unzip here.
+Or by hand from Kaggle (free account): https://www.kaggle.com/datasets/davidcariboo/player-scores,
+click Download and unzip the CSVs here. Table documentation:
+https://github.com/dcaribou/transfermarkt-datasets
 
-Option B, with the Kaggle API (needs a token in `~/.kaggle/kaggle.json`):
-
-```bash
-pip install kaggle
-kaggle datasets download -d davidcariboo/player-scores -p data/raw --unzip
-```
-
-The pipeline needs these files: `players.csv`, `player_valuations.csv`, `appearances.csv`,
-`games.csv` and `clubs.csv`. The CSVs are ignored by git because `appearances.csv` alone has
-more than a million rows.
+The CSVs are ignored by git because `appearances.csv` alone is about 200 MB.
