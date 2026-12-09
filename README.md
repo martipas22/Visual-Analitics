@@ -61,7 +61,7 @@ folder. On macOS or Linux only step 2 changes.
 | Running scripts is disabled / `Activate.ps1` cannot be loaded | Run the `Set-ExecutionPolicy` line from step 2 |
 | `No module named ...` | The environment is not active or step 3 did not finish |
 | `'streamlit' is not recognized` | Use `python -m streamlit run app/app.py` |
-| `Missing data/raw/...` | Run `python src/download_data.py` (needs internet) |
+| `Missing data/raw/...` or `HTTP Error 403` | Download the CSVs by hand from Kaggle (see "Data source") |
 | The app says "Run the pipeline first" | Run `python run_all.py` |
 
 ## Project structure
@@ -78,8 +78,8 @@ notebooks/01_eda.ipynb   exploratory analysis and Figure 1 of the report
 notebooks/02_model_xai.ipynb  model results, SHAP and Figure 2 of the report
 data/processed/          dataset, predictions and SHAP values (read by the app)
 models/                  trained model and metrics
-reports/report.pdf       final report (LaTeX source in reports/latex, figures in reports/figures)
-docs/PLAN.md             work plan and task split (in Spanish)
+reports/report.pdf       final 3-page report
+reports/figures/         figures of the report and the app (made by the notebooks and src/explain.py)
 ```
 
 ## Method
@@ -105,5 +105,8 @@ docs/PLAN.md             work plan and task split (in Spanish)
 Football Data from Transfermarkt, published by dcaribou on Kaggle
 (https://www.kaggle.com/datasets/davidcariboo/player-scores) and GitHub
 (https://github.com/dcaribou/transfermarkt-datasets). `src/download_data.py` fetches the same
-files from the dataset's public copy, so no Kaggle account is needed. The dataset stopped
+files from the dataset's public copy. If that copy refuses the download, get them from Kaggle
+(free account, Download button) and put `players.csv`, `player_valuations.csv`,
+`appearances.csv`, `games.csv` and `clubs.csv` in `data/raw/`; `run_all.py` then skips the
+download. None of this is needed to run the app: the processed data is already included. The dataset stopped
 updating in July 2026 (last valuation 12 June 2026), so 2025/26 is the last complete season.
