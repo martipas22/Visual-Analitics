@@ -16,8 +16,9 @@
 \titlespacing*{\section}{0pt}{8pt}{2pt}
 \newcommand{\Me}{\,M\texteuro}
 
-\title{What makes a footballer worth \texteuro100M?\\[2pt]
-\large Predicting and explaining Transfermarkt market values}
+\title{Visual Analytics Final Project\\[4pt]
+\large What makes a footballer worth \texteuro100M?\\
+Predicting and explaining Transfermarkt market values}
 \author{Pau Martínez Carrión (NIA 285580) \and Martí Pascual Barluenga (NIA 286165)}
 \date{Visual Analytics, Universitat Pompeu Fabra, December 2026}
 
@@ -25,10 +26,10 @@
 \maketitle
 \vspace{-20pt}
 
-\section{Problem statement}
+\section{Problem Statement}
 Transfermarkt gives a market value to almost every professional footballer, and these values are widely used as a reference by clubs, agents and journalists. The site does not explain how the values are set. In this project we study how much of a player's value can be predicted from public information (age, position, league, club and league statistics) and which of these factors have the largest effect. A model of this kind can also point to players whose value is higher or lower than their numbers would suggest, which is useful for scouting.
 
-\section{Dataset overview}
+\section{Dataset Overview}
 We use the dataset Football Data from Transfermarkt, published on Kaggle by dcaribou (\url{https://www.kaggle.com/datasets/davidcariboo/player-scores}). It is obtained by scraping Transfermarkt and contains several CSV tables. We use five of them: players (date of birth, position, foot and height), player\_valuations (all published values with their date), appearances (minutes, goals, assists and cards per match), games (season and competition of each match) and clubs (club names). The dataset was last updated in July 2026, with the last valuation on 12 June 2026, so 2025/26 is the last complete season.
 
 From these tables we build one row per player and season for the Premier League, LaLiga, Serie A, Bundesliga and Ligue 1 between 2015/16 and 2025/26. Match statistics are added up over the league games of the season. The league and club of a player are taken from those games, using the club where he played more minutes, instead of the club's current league, which would wrongly count relegated clubs as top-five clubs. We keep players with at least 90 league minutes. The target is the last value published between January and June of the season, when most of the season has been played. The final dataset has 25,577 player-seasons from 7,369 players (between 2,249 and 2,377 per season, and 18 to 20 clubs per league). Only foot and height have missing values, in less than 1\% of the rows.
@@ -40,7 +41,7 @@ From these tables we build one row per player and season for the Premier League,
 
 The exploratory analysis (notebook 01\_eda) shows that values are very skewed. The median is 5.0\Me{} and the mean 10.7\Me, and only 124 rows are at 100\Me{} or more, with a maximum of 200\Me. For this reason the models are trained on $\log(1+\mathrm{value})$. The average value has grown from 6.0\Me{} in 2015/16 to 14.1\Me{} in 2025/26, and the Premier League is clearly more expensive than the rest: its median player in 2025/26 is valued at 22\Me, compared with 4 to 6\Me{} in the other four leagues. Value also depends strongly on age. Outfield players reach their highest values between 23 and 26 (medians of 6 to 9\Me) and drop to about 2\Me{} at 33, while goalkeepers peak later.
 
-\section{Business questions and objectives}
+\section{Business Questions and Objectives}
 The project addresses three questions:
 \begin{enumerate}
 \setlength{\itemsep}{0pt}
@@ -85,7 +86,7 @@ To explain the predictions we use SHAP (SHapley Additive exPlanations) with the 
 
 The results are presented in a Streamlit application with five tabs. Project summarises the problem, data, method and answers, and is the one we use for the presentation. Player lookup shows the real and predicted value of any player in the test season with its SHAP contributions. Bargain finder ranks the players the model considers underpriced, with filters for league, position, age and budget. How the model works shows the metrics and SHAP plots, and Market overview the age curves and league trends.
 
-\section{Results and conclusions}
+\section{Conclusions}
 Question 1. The strongest factor is club strength (mean absolute SHAP value of 0.52), followed by age (0.30), league minutes (0.19) and the share of the club's minutes (0.17). Goals (0.11) have a smaller effect than playing time, and the league adds little once the club is known (0.06). Cards, preferred foot and height have almost no influence. According to the model, the value of a player depends mainly on the club he plays for, his age and whether he plays regularly.
 
 Question 2. We consider a player undervalued when the prediction is at least 30\% above his real value and overvalued when it is at least 30\% below. In 2025/26 this gives 534 undervalued, 629 overvalued and 1,144 fairly valued players. Table 2 lists the largest differences among players valued at 5\Me{} or more.
