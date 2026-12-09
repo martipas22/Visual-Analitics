@@ -46,8 +46,114 @@ st.caption(f"Transfermarkt market values, top 5 European leagues, 2015/16 to {se
            f"predicts each value from age, position, league, club and league stats, and SHAP explains each "
            f"prediction. Season shown: {season_label}, which the model never saw during training.")
 
-tab_player, tab_bargains, tab_model, tab_market = st.tabs(
-    ["Player lookup", "Bargain finder", "How the model works", "Market overview"])
+tab_project, tab_player, tab_bargains, tab_model, tab_market = st.tabs(
+    ["Project", "Player lookup", "Bargain finder", "How the model works", "Market overview"])
+
+# Project: the story of the project, from the question to the answers
+with tab_project:
+    test_res, cv_res = metrics["test"], metrics["cv_train"]
+    xgb, base = test_res[metrics["best_model"]], test_res["baseline_median_position_age"]
+
+    st.header("1. The problem")
+    st.write("Transfermarkt publishes a market value for almost every professional footballer. Clubs, agents and "
+             "the press use it as the reference price, but the site does not explain how each number is reached. "
+             "We want to know **how much of a player's value can be predicted from public data** (age, position, "
+             "league, club and what he did on the pitch) and **which factors matter most**. A model that predicts "
+             "values well can also flag players whose price does not match their numbers, which is what a scout "
+             "looks for.")
+    questions = ["Which factors move a player's market value the most?",
+                 "Which players are worth more or less than their stats suggest?",
+                 "How does value change with age, and how does it differ between leagues and positions?"]
+    for col, (i, q) in zip(st.columns(3), enumerate(questions, 1)):
+        with col.container(border=True):
+            st.markdown(f"**Q{i}**  \n{q}")
+
+    st.header("2. The data")
+    st.write("Football Data from Transfermarkt, published on Kaggle by dcaribou "
+             "([link](https://www.kaggle.com/datasets/davidcariboo/player-scores)). We join five tables: players, "
+             "player_valuations, appearances, games and clubs.")
+    st.markdown(
+        f"- **Scope:** Premier League, LaLiga, Serie A, Bundesliga and Ligue 1, 2015/16 to {season_label}.\n"
+        f"- **One row per player and season.** Stats are summed over his league games; his league and club come "
+        f"from those games (the club where he played more minutes).\n"
+        f"- **Filter:** at least {C.MIN_MINUTES} league minutes in the season.\n"
+        f"- **Target:** the last market value published between January and June of the season, in M€.")
+    by_season = preds.groupby("season")[C.TARGET].mean()
+    m1, m2, m3, m4 = st.columns(4)
+    m1.metric("Player-seasons", f"{len(preds):,}")
+    m2.metric("Players", f"{preds['player_id'].nunique():,}")
+    m3.metric("Median value", f"€{preds[C.TARGET].median():.1f}M", help="Mean: "
+              f"€{preds[C.TARGET].mean():.1f}M. A few stars pull the mean up, so the models learn log(1 + value).")
+    m4.metric("Market growth", f"×{by_season.iloc[-1] / by_season.iloc[0]:.1f}",
+              help=f"Average value €{by_season.iloc[0]:.1f}M in 2015/16 vs €{by_season.iloc[-1]:.1f}M in {season_label}")
+    eda_fig = C.FIGURES_DIR / "eda_overview.png"
+    if eda_fig.exists():
+        st.image(str(eda_fig), caption="Left: values are very skewed (log scale). Centre: median value by age and "
+                 "position (ages with fewer than 30 players hidden). Right: mean value per league and season.")
+    pl = latest.groupby("league")[C.TARGET].median()
+    others = pl.drop("Premier League")
+    st.write(f"Values peak in the mid-twenties and fall after 30; goalkeepers peak later. The Premier League is in "
+             f"another price range: its median player in {season_label} is worth €{pl['Premier League']:.0f}M, "
+             f"against €{others.min():.0f}–{others.max():.0f}M in the other four leagues.")
+
+    st.header("3. How we built it")
+    steps = [("Data", "Five CSVs joined into one row per player and season."),
+             ("Features", "Age, height, foot, position, league, games, minutes, share of club minutes, goals, "
+                          "assists, per-90 rates, cards, and the teammates' average value before the season."),
+             ("Model choice", "Baseline, Ridge, Random Forest and XGBoost on log(1 + value), compared with 5-fold "
+                              "cross-validation grouped by player."),
+             ("Test once", f"The best model is scored on {season_label}, a season no model saw."),
+             ("Explain", "SHAP splits every prediction into one contribution per feature.")]
+    for col, (i, (h, b)) in zip(st.columns(5), enumerate(steps, 1)):
+        with col.container(border=True, height="stretch"):
+            st.markdown(f"**{i}. {h}**  \n{b}")
+    st.caption("No information from the future: the teammates' value uses values from before the season and leaves "
+               "the player himself out, and the column with each player's highest value ever is excluded.")
+
+    st.header("4. Results")
+    r1, r2, r3, r4 = st.columns(4)
+    r1.metric("Average error (MAE)", f"€{xgb['MAE_million_eur']:.1f}M",
+              f"{xgb['MAE_million_eur'] - base['MAE_million_eur']:+.1f}M vs baseline", delta_color="inverse")
+    r2.metric("Baseline error", f"€{base['MAE_million_eur']:.1f}M", help="Median value of the player's position and "
+              "age group in the training seasons.")
+    r3.metric("Median error", f"€{(latest['predicted_value_m'] - latest[C.TARGET]).abs().median():.1f}M")
+    r4.metric("R²", f"{xgb['R2']:.2f}", help="Share of the differences between players that the model explains.")
+    st.write(f"{MODEL_NAMES[metrics['best_model']]} had the lowest cross-validation error "
+             f"(€{cv_res[metrics['best_model']]['MAE_million_eur']:.2f}M) and was selected. The numbers above are "
+             f"for {season_label}, which it never saw. Details in the *How the model works* tab.")
+    xai_fig = C.FIGURES_DIR / "xai_overview.png"
+    if xai_fig.exists():
+        st.image(str(xai_fig), caption="Left: average impact of each feature (mean |SHAP|). Right: effect of age on "
+                 "each player's prediction; the right axis shows it as a multiplier on the value.")
+
+    st.header("5. Answers")
+    imp = pd.Series({C.FEATURE_LABELS[f]: shap_df[f"shap_{f}"].abs().mean() for f in C.FEATURES}).nlargest(4)
+    big = latest[(latest[C.TARGET] >= 5) & (latest["valuation"] != "fair")]
+    under = big.nlargest(3, "difference_m")["name"].tolist()
+    over = big.nsmallest(3, "difference_m")["name"].tolist()
+    counts = latest["valuation"].value_counts()
+    age_eff = (shap_df[["player_id", "shap_age"]].merge(latest[["player_id", "age"]], on="player_id")
+               .assign(age=lambda d: d["age"].round()).groupby("age")["shap_age"].mean().pipe(np.exp))
+    pl_ratio = preds.assign(pl=preds["league"] == "Premier League").groupby(["season", "pl"])[C.TARGET].mean().unstack()
+    a1, a2, a3 = st.columns(3)
+    with a1.container(border=True, height="stretch"):
+        st.markdown("**Q1 · What drives value**  \n" + ", ".join(f"{k.split(' (')[0]} ({v:.2f})" for k, v in imp.items()) +
+                    ". A player's value depends mostly on where he plays, how old he is and whether he starts; "
+                    "goals come later.")
+    with a2.container(border=True, height="stretch"):
+        st.markdown(f"**Q2 · Over- and undervalued**  \nIn {season_label}: {counts['undervalued']} undervalued, "
+                    f"{counts['overvalued']} overvalued, {counts['fair']:,} fair (±{C.VERDICT_THRESHOLD}% rule). "
+                    f"Bargains: {', '.join(under)}, regular starters at big clubs. Overvalued: {', '.join(over)}; "
+                    "young stars are priced on their future, and some stars barely played.")
+    with a3.container(border=True, height="stretch"):
+        st.markdown(f"**Q3 · Age, leagues, positions**  \nAge multiplies the prediction by ×{age_eff.loc[22]:.1f} "
+                    f"at 22, ×{age_eff.loc[33]:.1f} at 33 and ×{age_eff.loc[35]:.2f} at 35. The Premier League pays "
+                    f"{pl_ratio.iloc[0][True] / pl_ratio.iloc[0][False]:.1f}× the other leagues in 2015/16 and "
+                    f"{pl_ratio.iloc[-1][True] / pl_ratio.iloc[-1][False]:.1f}× in {season_label}.")
+    st.markdown("**Limitations.** Transfermarkt values are community estimates, not transfer fees. The data has no "
+                "injuries, contract length or popularity, which explains much of the error for the stars.")
+    st.info("Explore the results yourself: **Player lookup** explains any player's prediction, **Bargain finder** "
+            "lists players priced below their numbers, **Market overview** shows age and league trends.")
 
 # Player lookup
 with tab_player:

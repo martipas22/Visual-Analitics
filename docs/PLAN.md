@@ -7,7 +7,8 @@ de Streamlit. Todo está hecho; queda ensayar la presentación.
 
 - [x] Informe de 3 páginas en PDF (`reports/report.pdf`, fuente LaTeX en `reports/latex`).
 - [x] Proyecto ejecutable en .zip, con `data/processed` y `models` dentro.
-- [x] Diapositivas para la presentación online de 10 minutos (`presentation/presentation.pptx`).
+- [x] Presentación desde la app de Streamlit (pestaña **Project** + demo). Las diapositivas
+  (`presentation/presentation.pptx`) quedan como plan B y llevan el canvas de la plantilla del curso.
 - [ ] Ensayar la presentación y repasar el temario: al final hacen preguntas del curso.
 
 ## Reparto
@@ -18,13 +19,18 @@ resultados, y Martí el dataset, el EDA y las conclusiones.
 
 ## Presentación (10 minutos)
 
-| Min. | Diapositivas | Quién |
-|---|---|---|
-| 0-2 | Título, problema y preguntas, dataset | Martí |
-| 2-4 | EDA | Martí |
-| 4-7 | Modelo, validación y SHAP | Pau |
-| 7-9 | Demo de la app (Lamine Yamal, Bargain finder) | Martí |
-| 9-10 | Conclusiones y limitaciones | Pau |
+Se presenta compartiendo la app (`python -m streamlit run app/app.py`, abrirla antes de empezar).
+
+| Min. | Dónde | Qué | Quién |
+|---|---|---|---|
+| 0-1 | Project · 1 | Problema y las tres preguntas | Martí |
+| 1-3 | Project · 2 | Datos, selección y EDA (figura) | Martí |
+| 3-5 | Project · 3-4 | Cómo lo construimos, resultados, SHAP (figura) | Pau |
+| 5-6 | How the model works | Tabla de métricas (CV y test) | Pau |
+| 6-8 | Player lookup, Bargain finder | Demo: Lamine Yamal; edad 18-28 y 30 M€ | Martí |
+| 8-10 | Project · 5 | Respuestas a Q1-Q3 y limitaciones | Pau |
+
+Si la app falla, usar `presentation/presentation.pptx` (mismo orden y mismos números).
 
 ## Preguntas que pueden caer (repasar)
 

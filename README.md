@@ -1,7 +1,10 @@
 # What makes a footballer worth €100M?
 
 Visual Analytics final project (UPF, 2026-27), by Pau Martínez Carrión and Martí Pascual Barluenga.
-The 3-page report is `reports/report.pdf` and the slides are `presentation/presentation.pptx`.
+The 3-page report is `reports/report.pdf`. We present from the Streamlit app: its first tab,
+**Project**, tells the whole story (problem, data, method, results, answers), and the other tabs
+are the live demo. `presentation/presentation.pptx` holds the course's project canvas and a
+backup deck in case the app cannot be shown.
 
 We predict a player's market value, as published by Transfermarkt, from his age, position,
 league, club and league stats, and explain each prediction with SHAP. The project combines
@@ -65,7 +68,7 @@ folder. On macOS or Linux only step 2 changes.
 ## Project structure
 
 ```
-app/app.py               Streamlit app: player lookup, bargain finder, model, market overview
+app/app.py               Streamlit app: project story, player lookup, bargain finder, model, market overview
 src/config.py            paths, leagues, features and labels shared by all scripts
 src/download_data.py     downloads the five raw CSVs into data/raw
 src/build_dataset.py     raw CSVs -> one row per player and season
