@@ -3,8 +3,7 @@
 Visual Analytics final project (UPF, 2026-27), by Pau Martínez Carrión and Martí Pascual Barluenga.
 The 3-page report is `reports/report.pdf`. We present from the Streamlit app: its first tab,
 **Project**, tells the whole story (problem, data, method, results, answers), and the other tabs
-are the live demo. `presentation/presentation.pptx` holds the course's project canvas and a
-backup deck in case the app cannot be shown.
+are the live demo.
 
 We predict a player's market value, as published by Transfermarkt, from his age, position,
 league, club and league stats, and explain each prediction with SHAP. The project combines
@@ -80,7 +79,6 @@ notebooks/02_model_xai.ipynb  model results, SHAP and Figure 2 of the report
 data/processed/          dataset, predictions and SHAP values (read by the app)
 models/                  trained model and metrics
 reports/report.pdf       final report (LaTeX source in reports/latex, figures in reports/figures)
-presentation/            slides for the 10-minute presentation
 docs/PLAN.md             work plan and task split (in Spanish)
 ```
 

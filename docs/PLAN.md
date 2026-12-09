@@ -7,8 +7,7 @@ de Streamlit. Todo está hecho; queda ensayar la presentación.
 
 - [x] Informe de 3 páginas en PDF (`reports/report.pdf`, fuente LaTeX en `reports/latex`).
 - [x] Proyecto ejecutable en .zip, con `data/processed` y `models` dentro.
-- [x] Presentación desde la app de Streamlit (pestaña **Project** + demo). Las diapositivas
-  (`presentation/presentation.pptx`) quedan como plan B y llevan el canvas de la plantilla del curso.
+- [x] Presentación desde la app de Streamlit (pestaña **Project** + demo), sin diapositivas.
 - [ ] Ensayar la presentación y repasar el temario: al final hacen preguntas del curso.
 
 ## Reparto
@@ -30,7 +29,7 @@ Se presenta compartiendo la app (`python -m streamlit run app/app.py`, abrirla a
 | 6-8 | Player lookup, Bargain finder | Demo: Lamine Yamal; edad 18-28 y 30 M€ | Martí |
 | 8-10 | Project · 5 | Respuestas a Q1-Q3 y limitaciones | Pau |
 
-Si la app falla, usar `presentation/presentation.pptx` (mismo orden y mismos números).
+Plan B si la app falla en directo: compartir `reports/report.pdf`, que tiene las mismas figuras y números.
 
 ## Preguntas que pueden caer (repasar)
 
