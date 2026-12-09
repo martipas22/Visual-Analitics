@@ -1,137 +1,124 @@
-% Visual Analytics final project report. Build:  latexmk -pdf report.tex  (or pdflatex twice)
+% Visual Analytics final project report. Build: pdflatex report.tex (run it twice)
 \documentclass[10pt,a4paper]{article}
 \usepackage[T1]{fontenc}
 \usepackage[utf8]{inputenc}
 \usepackage{lmodern}
-\usepackage[scaled=0.92]{helvet}
-\usepackage[a4paper,margin=1.7cm,top=1.5cm,bottom=1.6cm]{geometry}
-\usepackage{graphicx,booktabs,xcolor,microtype,enumitem,titlesec,caption,array,float}
-\usepackage[colorlinks=true,urlcolor=blue!50!black,linkcolor=black]{hyperref}
+\usepackage[a4paper,margin=1.8cm,top=1.6cm]{geometry}
+\usepackage{titlesec}
+\usepackage{graphicx,booktabs,float,caption,microtype}
+\usepackage[hidelinks]{hyperref}
 
 \graphicspath{{../figures/}{../figures/app/}}
-\definecolor{navy}{HTML}{1F4E79}
-\titleformat{\section}{\sffamily\large\bfseries\color{navy}}{\thesection.}{0.5em}{}
-\titlespacing*{\section}{0pt}{7pt}{3pt}
-\captionsetup{font=footnotesize,labelfont=bf,skip=3pt}
+\captionsetup{font=small,skip=4pt}
 \setlength{\parindent}{0pt}
-\setlength{\parskip}{3.5pt}
-\setlist{nosep,leftmargin=1.3em}
-\pagestyle{plain}
+\setlength{\parskip}{4pt}
+\titleformat*{\section}{\large\bfseries}
+\titlespacing*{\section}{0pt}{8pt}{2pt}
 \newcommand{\Me}{\,M\texteuro}
-\newcommand{\Mu}{M\texteuro}
+
+\title{What makes a footballer worth \texteuro100M?\\[2pt]
+\large Predicting and explaining Transfermarkt market values}
+\author{Pau Martínez Carrión (NIA 285580) \and Martí Pascual Barluenga (NIA 286165)}
+\date{Visual Analytics, Universitat Pompeu Fabra, December 2026}
 
 \begin{document}
-
-{\sffamily
-{\LARGE\bfseries\color{navy} What makes a footballer worth \texteuro100M?}\\[3pt]
-{\large Predicting and explaining Transfermarkt market values with machine learning}\\[3pt]
-\small Visual Analytics, final project \textperiodcentered{} Pau Martínez Carrión (NIA 285580) \textperiodcentered{} Martí Pascual Barluenga (NIA 286165) \textperiodcentered{} Universitat Pompeu Fabra, December 2026\par}
-\vspace{-2pt}\noindent\rule{\linewidth}{0.4pt}
+\maketitle
+\vspace{-20pt}
 
 \section{Problem statement}
-Transfermarkt publishes a market value for almost every professional footballer. Clubs, agents and the press use it as the reference price, but the site does not explain how each number is reached. We want to find out \textbf{how much of a player's value can be predicted from public information} (age, position, league, club and what he did on the pitch) and \textbf{which factors matter most}. A model that predicts values well can also flag players whose price does not match their numbers, which is exactly what a scout looks for.
+Transfermarkt gives a market value to almost every professional footballer, and these values are widely used as a reference by clubs, agents and journalists. The site does not explain how the values are set. In this project we study how much of a player's value can be predicted from public information (age, position, league, club and league statistics) and which of these factors have the largest effect. A model of this kind can also point to players whose value is higher or lower than their numbers would suggest, which is useful for scouting.
 
 \section{Dataset overview}
-We use \emph{Football Data from Transfermarkt}, published on Kaggle by dcaribou (\href{https://www.kaggle.com/datasets/davidcariboo/player-scores}{kaggle.com/datasets/davidcariboo/player-scores}), built by scraping Transfermarkt. Five of its CSV tables are joined: \texttt{players} (birth date, position, foot, height), \texttt{player\_valuations} (every published value with its date), \texttt{appearances} (minutes, goals, assists and cards per match), \texttt{games} (season and competition of each match) and \texttt{clubs} (club names). The dataset stopped updating in July 2026 (last valuation: 12 June 2026), so 2025/26 is the last complete season.
+We use the dataset Football Data from Transfermarkt, published on Kaggle by dcaribou (\url{https://www.kaggle.com/datasets/davidcariboo/player-scores}). It is obtained by scraping Transfermarkt and contains several CSV tables. We use five of them: players (date of birth, position, foot and height), player\_valuations (all published values with their date), appearances (minutes, goals, assists and cards per match), games (season and competition of each match) and clubs (club names). The dataset was last updated in July 2026, with the last valuation on 12 June 2026, so 2025/26 is the last complete season.
 
-We build \textbf{one row per player and season} for the Premier League, LaLiga, Serie A, Bundesliga and Ligue 1, from 2015/16 to 2025/26. Match stats are the sum of the player's \emph{league} games, and his league is taken from those games, not from the club's current league, so relegated clubs do not leak into the top five. We keep players with at least 90 league minutes. The target is the last value published between January and June of the season, when its stats are already known. The result has \textbf{25,577 player-seasons from 7,369 players} (2,249 to 2,377 per season, 18 to 20 clubs per league); only foot and height have missing values (under 1\%).
+From these tables we build one row per player and season for the Premier League, LaLiga, Serie A, Bundesliga and Ligue 1 between 2015/16 and 2025/26. Match statistics are added up over the league games of the season. The league and club of a player are taken from those games, using the club where he played more minutes, instead of the club's current league, which would wrongly count relegated clubs as top-five clubs. We keep players with at least 90 league minutes. The target is the last value published between January and June of the season, when most of the season has been played. The final dataset has 25,577 player-seasons from 7,369 players (between 2,249 and 2,377 per season, and 18 to 20 clubs per league). Only foot and height have missing values, in less than 1\% of the rows.
 
 \begin{figure}[H]
-\centering\includegraphics[width=0.97\linewidth]{eda_overview.png}
-\caption{Left: distribution of market values (log scale). Centre: median value by age and position (ages with fewer than 30 players hidden). Right: mean value per league and season.}
+\centering\includegraphics[width=0.92\linewidth]{eda_overview.png}
+\caption{Left: distribution of market values (log scale). Centre: median value by age and position, ages with fewer than 30 players not shown. Right: mean value per league and season.}
 \end{figure}
-\vspace{-6pt}
-The exploratory analysis (notebook \texttt{01\_eda}) showed four facts that shaped the rest of the work:
-\begin{itemize}
-\item \textbf{Values are very skewed.} Median 5.0\Me, mean 10.7\Me; only 124 rows are at 100\Me{} or more (max 200\Me). The models therefore learn $\log(1+\mathrm{value})$.
-\item \textbf{The market has grown.} The average value rose from 6.0\Me{} in 2015/16 to 14.1\Me{} in 2025/26 ($\times$2.3).
-\item \textbf{The Premier League is in another price range.} Its median player in 2025/26 is worth 22\Me, against 4 to 6\Me{} in the other four leagues.
-\item \textbf{Age draws a clear curve.} Outfield players peak between 23 and 26 (median 6 to 9\Me) and drop to about 2\Me{} at 33; goalkeepers peak later, in their late twenties.
-\end{itemize}
+
+The exploratory analysis (notebook 01\_eda) shows that values are very skewed. The median is 5.0\Me{} and the mean 10.7\Me, and only 124 rows are at 100\Me{} or more, with a maximum of 200\Me. For this reason the models are trained on $\log(1+\mathrm{value})$. The average value has grown from 6.0\Me{} in 2015/16 to 14.1\Me{} in 2025/26, and the Premier League is clearly more expensive than the rest: its median player in 2025/26 is valued at 22\Me, compared with 4 to 6\Me{} in the other four leagues. Value also depends strongly on age. Outfield players reach their highest values between 23 and 26 (medians of 6 to 9\Me) and drop to about 2\Me{} at 33, while goalkeepers peak later.
 
 \section{Business questions and objectives}
-\textbf{Q1.} Which factors move a player's market value the most?\quad
-\textbf{Q2.} Which players are worth more or less than their stats suggest?\quad
-\textbf{Q3.} How does value change with age, and how does it differ between leagues and positions?
-
-The objective is a model that clearly beats a simple rule of thumb, with explanations that someone without a data-science background can read, delivered in an interactive \textbf{Streamlit} app. The project combines three course components: a \textbf{trained ML model}, \textbf{explainability (XAI)} with SHAP and a \textbf{Streamlit web app}.
+The project addresses three questions:
+\begin{enumerate}
+\setlength{\itemsep}{0pt}
+\item Which factors have the largest effect on a player's market value?
+\item Which players are valued above or below what their statistics suggest?
+\item How does value change with age, and how does it differ between leagues and positions?
+\end{enumerate}
+Our objective is a model that improves clearly on a simple rule of thumb, together with explanations that can be understood without a background in data science. The results are presented in a Streamlit application. The project therefore combines three of the course components: a trained machine learning model, explainability with SHAP, and a Streamlit web app.
 
 \section{Methodology}
-\textbf{Features.} Age, height, preferred foot, position and detailed position, league, league games and minutes, share of the club's league minutes, goals, assists, goals and assists per 90 minutes, yellow and red cards, and club strength: the average value of the player's \emph{teammates} at the start of the season. Two choices keep information the model should not have out of it: \texttt{highest\_market\_value\_in\_eur} is excluded because it contains the answer, and club strength only uses values from before the season and leaves the player himself out.
+The features are age, height, preferred foot, position and detailed position, league, league games and minutes, share of the club's league minutes, goals, assists, goals and assists per 90 minutes, yellow and red cards, and a measure of club strength: the average value of the player's teammates at the start of the season. Two decisions avoid using information the model should not have. The column highest\_market\_value\_in\_eur is not used, since it can contain the value we want to predict, and club strength is computed only with values from before the season and without the player himself.
 
-\textbf{Validation.} The 2025/26 season (2,307 players) is the \textbf{test set}, never seen during training or model selection. The ten earlier seasons (23,270 rows) are the training set. The model is \textbf{chosen with 5-fold cross-validation grouped by player} (GroupKFold), so the same player never appears in both the fitting and the checking part. These cross-validation predictions are also used to judge players of past seasons.
+For validation, the 2025/26 season (2,307 players) is kept as a test set and the ten previous seasons (23,270 rows) are used for training. The model is selected with 5-fold cross-validation on the training seasons, grouped by player (GroupKFold), so that the same player never appears in both the training and the validation part of a fold. The test season is used only once, after the model has been chosen. The cross-validation predictions are also used to evaluate players in past seasons.
 
-\textbf{Models.} A baseline that gives each player the median value of his position and age group in the training seasons, a Ridge regression (regularised linear model), a Random Forest and XGBoost (both ensembles of decision trees). All learn the log value; errors are measured after converting back to euros. We report MAE (average error in \Me) and R$^2$ (share of the differences between players the model explains; 1 is perfect, 0 is no better than predicting the average), also on the log value, where a few stars weigh less.
+We compare four approaches: a baseline that predicts the median value of the player's position and age group, a Ridge regression, a Random Forest and XGBoost. All of them are trained on the logarithm of the value, and errors are computed after transforming the predictions back to euros. We report the mean absolute error (MAE) in millions of euros and the coefficient of determination $R^2$, both on the original scale and on the log scale, where the most expensive players have less weight.
 
 \begin{table}[H]
 \centering\small
-\begin{tabular}{l rrr @{\hspace{18pt}} rrr}
+\begin{tabular}{lrrrrrr}
 \toprule
 & \multicolumn{3}{c}{Cross-validation, 2015/16--2024/25} & \multicolumn{3}{c}{Test season 2025/26}\\
 \cmidrule(lr){2-4}\cmidrule(lr){5-7}
-Model & MAE (\Mu) & R$^2$ & R$^2$ log & MAE (\Mu) & R$^2$ & R$^2$ log\\
+Model & MAE (M\texteuro) & $R^2$ & $R^2$ log & MAE (M\texteuro) & $R^2$ & $R^2$ log\\
 \midrule
-Baseline: median by position and age & -- & -- & -- & 10.77 & $-0.16$ & 0.07\\
+Baseline (median by position and age) & -- & -- & -- & 10.77 & $-0.16$ & 0.07\\
 Ridge regression & 5.07 & 0.38 & 0.71 & 7.17 & 0.44 & 0.71\\
 Random Forest & 3.79 & 0.76 & 0.82 & 4.96 & 0.74 & 0.82\\
-\textbf{XGBoost (selected)} & \textbf{3.64} & \textbf{0.78} & \textbf{0.83} & \textbf{4.55} & \textbf{0.78} & \textbf{0.83}\\
+XGBoost (selected) & 3.64 & 0.78 & 0.83 & 4.55 & 0.78 & 0.83\\
 \bottomrule
 \end{tabular}
-\caption{XGBoost has the lowest cross-validation error and is selected; the test season confirms the ranking.}
+\caption{Model comparison. XGBoost has the lowest cross-validation error and is selected.}
 \end{table}
-\vspace{-4pt}
-On the unseen season XGBoost misses by 4.5\Me{} on average, less than half the baseline's 10.8\Me; the median miss is only 1.8\Me. The error grows with price: 1.1\Me{} for players under 5\Me, 4.2\Me{} between 5 and 20\Me, 9.2\Me{} between 20 and 50\Me{} and 26.5\Me{} above 50\Me.
 
-\textbf{Explainability (XAI).} We use SHAP (SHapley Additive exPlanations, \texttt{TreeExplainer}). SHAP starts from the average prediction (5.4\Me) and splits the gap to each player's prediction among the features, so each feature gets a contribution that pushes the value up or down. Because the model works on the log value, a contribution multiplies the value: $+0.69$ doubles it and $-0.69$ halves it. The one-hot columns of each categorical feature are added back together, so ``league'' gets a single contribution. We use global importance (mean $|$SHAP$|$), a dependence plot for age and waterfall plots for single players.
+XGBoost obtains the lowest error in cross-validation and also on the test season, with an MAE of 4.5\Me{} against 10.8\Me{} for the baseline. The median absolute error is 1.8\Me. The error increases with the value of the player: about 1.1\Me{} below 5\Me, 4.2\Me{} between 5 and 20\Me, 9.2\Me{} between 20 and 50\Me{} and 26.5\Me{} above 50\Me.
+
+To explain the predictions we use SHAP (SHapley Additive exPlanations) with the tree explainer. SHAP decomposes each prediction into the average prediction of the model (about 5.4\Me) plus one contribution per feature, which can be positive or negative. Since the model predicts the logarithm of the value, the contributions act as multipliers: a contribution of 0.69 doubles the prediction and one of $-0.69$ halves it. The one-hot columns of each categorical variable are added together, so that variables such as the league have a single contribution. We use the mean absolute SHAP value as a measure of global importance, a dependence plot for age and waterfall plots for individual players.
 
 \begin{figure}[H]
-\centering\includegraphics[width=0.93\linewidth]{xai_overview.png}
-\caption{Left: mean absolute SHAP value of the ten most important features (test season). Right: SHAP value of age for each player; the right axis shows the same effect as a multiplier on the predicted value.}
+\centering\includegraphics[width=0.85\linewidth]{xai_overview.png}
+\caption{Left: mean absolute SHAP value of the ten most important features in the test season. Right: SHAP value of age for each player; the right axis gives the corresponding multiplier on the prediction.}
 \end{figure}
-\vspace{-6pt}
-\textbf{Delivery.} The Streamlit app has five tabs and is also the support for the presentation. \emph{Project}: the problem, data, method, results and answers, step by step. \emph{Player lookup}: real and predicted value, verdict, the SHAP explanation of the prediction and the player's value over the seasons. \emph{Bargain finder}: filters the test season by league, position, age and budget and ranks players by how much the model thinks they are underpriced. \emph{How the model works}: the metrics of Table~1 and the global SHAP plots. \emph{Market overview}: age curves and league trends. Everything runs with \texttt{python run\_all.py} and \texttt{streamlit run app/app.py}.
+
+The results are presented in a Streamlit application with five tabs. Project summarises the problem, data, method and answers, and is the one we use for the presentation. Player lookup shows the real and predicted value of any player in the test season with its SHAP contributions. Bargain finder ranks the players the model considers underpriced, with filters for league, position, age and budget. How the model works shows the metrics and SHAP plots, and Market overview the age curves and league trends.
 
 \section{Results and conclusions}
-\textbf{Q1. What drives value.} Club strength comes first by a wide margin (mean $|$SHAP$|$ 0.52), then age (0.30), league minutes (0.19) and share of the club's minutes (0.17). Goals (0.11) matter less than playing time, and the league adds little once the club is known (0.06). Cards, foot and height have almost no effect. In short, \textbf{a player's value depends mostly on where he plays, how old he is and whether he is a regular starter}.
+Question 1. The strongest factor is club strength (mean absolute SHAP value of 0.52), followed by age (0.30), league minutes (0.19) and the share of the club's minutes (0.17). Goals (0.11) have a smaller effect than playing time, and the league adds little once the club is known (0.06). Cards, preferred foot and height have almost no influence. According to the model, the value of a player depends mainly on the club he plays for, his age and whether he plays regularly.
 
-\textbf{Q2. Over- and undervalued players.} We call a player \emph{undervalued} when the model predicts at least 30\% more than his real value and \emph{overvalued} when it predicts at least 30\% less. In 2025/26, 534 players are undervalued, 629 overvalued and 1,144 fairly priced.
+Question 2. We consider a player undervalued when the prediction is at least 30\% above his real value and overvalued when it is at least 30\% below. In 2025/26 this gives 534 undervalued, 629 overvalued and 1,144 fairly valued players. Table 2 lists the largest differences among players valued at 5\Me{} or more.
 
 \begin{table}[H]
 \centering\small
-\begin{tabular}{l rr @{\hspace{28pt}} l rr}
+\begin{tabular}{lrrlrr}
 \toprule
 Undervalued & Real & Predicted & Overvalued & Real & Predicted\\
 \midrule
-Eric García, FC Barcelona & 40 & 67 & João Neves, Paris Saint-Germain & 140 & 36\\
-Ferran Torres, FC Barcelona & 50 & 76 & Khvicha Kvaratskhelia, Paris Saint-Germain & 140 & 41\\
-Raúl Asencio, Real Madrid & 20 & 45 & Vitinha, Paris Saint-Germain & 140 & 50\\
-Lucas Beraldo, Paris Saint-Germain & 22 & 42 & Jamal Musiala, Bayern Munich & 100 & 22\\
+Eric García, FC Barcelona & 40 & 67 & João Neves, PSG & 140 & 36\\
+Ferran Torres, FC Barcelona & 50 & 76 & Khvicha Kvaratskhelia, PSG & 140 & 41\\
+Raúl Asencio, Real Madrid & 20 & 45 & Vitinha, PSG & 140 & 50\\
+Lucas Beraldo, PSG & 22 & 42 & Jamal Musiala, Bayern Munich & 100 & 22\\
 Weston McKennie, Juventus & 30 & 50 & Pedri, FC Barcelona & 150 & 73\\
 \bottomrule
 \end{tabular}
-\caption{Largest gaps (\Mu) between predicted and real value in 2025/26, among players worth 5\Me{} or more. The app's \emph{Bargain finder} filters these lists by league, position, age and budget.}
+\caption{Largest differences between predicted and real value in 2025/26 (M\texteuro), players valued at 5\Me{} or more.}
 \end{table}
-\vspace{-4pt}
-The undervalued list is made of regular starters at top clubs: Eric García's prediction is driven by Barcelona's squad value (+1.53) and his 2,730 league minutes (+0.36). The overvalued list has two patterns. Young stars are priced on their future, which one season of stats cannot capture: João Neves gets a similar boost from PSG (+1.39) but played only 1,286 league minutes. And some stars barely played that season (Musiala, 679 minutes); the model cannot tell an injury from a bench role. Figure~3 shows the two cases side by side: both start from the same average player, yet the market pays 40\Me{} for one and 140\Me{} for the other while the model predicts 67 and 36\Me.
+
+The undervalued players are mostly regular starters at strong clubs. For Eric García, the contribution of Barcelona's squad value is $+1.53$ and that of his 2,730 league minutes is $+0.36$. Among the overvalued players there are young players whose value reflects their expected development, which a single season of statistics cannot capture. João Neves receives a similar contribution from PSG ($+1.39$), but he played 1,286 league minutes. Other players, such as Musiala (679 minutes), played little during the season, and the model cannot distinguish an injury from a lack of playing time. Figure 3 compares the two cases.
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.49\linewidth]{shap_waterfall_undervalued.png}\hfill
-\includegraphics[width=0.49\linewidth]{shap_waterfall_overvalued.png}
-\caption{SHAP waterfalls (log scale) for the most undervalued player worth 5\Me{} or more (Eric García, left) and the most overvalued one (João Neves, right). Each bar adds one feature's contribution to the average prediction $E[f(X)]$.}
+\includegraphics[width=0.44\linewidth]{shap_waterfall_undervalued.png}\hfill
+\includegraphics[width=0.44\linewidth]{shap_waterfall_overvalued.png}
+\caption{SHAP waterfall plots (log scale) for Eric García (left) and João Neves (right). Each bar adds the contribution of one feature to the average prediction $E[f(X)]$.}
 \end{figure}
-\vspace{-4pt}
 
-\begin{minipage}[t]{0.5\linewidth}\vspace{0pt}
-\textbf{Q3. Age, leagues and positions.} SHAP confirms the curve seen in the data: age raises the prediction by about $\times$1.3 to $\times$1.4 up to 24, is neutral around 29--30 and cuts it to $\times$0.5 at 33 and $\times$0.35 at 35. Attackers and midfielders are the most expensive positions, defenders sit a step below and goalkeepers peak later. The Premier League pays the most and the gap is widening: its average player was worth 1.8 times the average of the other four leagues in 2015/16 (9.4 vs 5.2\Me) and 2.4 times in 2025/26 (26.7 vs 11.1\Me).
-\end{minipage}\hfill
-\begin{minipage}[t]{0.47\linewidth}\vspace{0pt}
-\centering\includegraphics[width=\linewidth]{app_player.png}
-\captionof{figure}{\emph{Player lookup} tab of the app for Lamine Yamal: real 200\Me, predicted 171.5\Me{} (fair), and the SHAP contribution of each feature.}
-\end{minipage}
+Question 3. The SHAP values confirm the age pattern seen in the data. Age increases the prediction by a factor of about 1.3 to 1.4 up to 24, has little effect around 29 and 30, and reduces it to about half at 33 and to 0.35 at 35. Attackers and midfielders are the most valuable positions, followed by defenders, and goalkeepers reach their highest values later. The difference between the Premier League and the other leagues has grown: the average Premier League player was worth 1.8 times the average of the other four leagues in 2015/16 (9.4 against 5.2\Me) and 2.4 times in 2025/26 (26.7 against 11.1\Me).
 
-\textbf{Limitations.} Transfermarkt values are community estimates, not transfer fees, so the model learns to imitate those estimates. The data has no injuries, contract length, national-team matches or popularity, which explains much of the error for the stars. Club strength is built from teammates' values, so part of its weight reflects how Transfermarkt rates the whole squad.
+There are some limitations. Transfermarkt values are estimates made by its users and not actual transfer fees, so the model learns to reproduce these estimates. The data does not include injuries, contract length, national team matches or popularity, which explains a large part of the error for the most expensive players. In addition, club strength is computed from the values of the teammates, so part of its effect reflects how Transfermarkt values the whole squad.
 
-\textbf{Conclusion and next steps.} A gradient-boosting model on public data explains about 80\% of the differences in market value and is twice as accurate as a rule of thumb; SHAP turns it into explanations a scout can read and a shortlist of bargains. Next, we would add contract length and days injured, and retrain when the dataset is updated.
+In conclusion, a gradient boosting model trained on public data explains about 80\% of the variation in market values and reduces the error of the baseline by more than half, and SHAP makes it possible to explain each individual prediction. Adding contract and injury data would be the natural next step.
 
 \end{document}
